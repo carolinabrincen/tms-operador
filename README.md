@@ -21,6 +21,7 @@ y sube fotos de evidencia. Web instalable (PWA); el mismo código se podrá empa
 | Desarrollo contra la API real local | `npm run start:api` → http://localhost:4300, API en https://localhost:58120/api |
 | Pruebas (una vez) | `npm run test:ci` (`ng test --watch=false`) |
 | Build de producción | `npm run build` (`ng build`) |
+| Revisar que ninguna pantalla se desplace de lado | con la app corriendo: `npm run revisar:desborde` (360, 390 y 412 px; letra normal y 130 %) |
 | Aplicar la marca | `npm run marca` |
 
 En Windows, corra las pruebas desde una ruta con la unidad en mayúscula (`C:\ttpFront\tms-operador`). Si la terminal
@@ -78,7 +79,10 @@ service worker, la ubicación y `crypto.randomUUID` no funcionan en `http://` sa
   pasé" se recuerda en el teléfono por salida (`core/hoja-ruta/casetas.service.ts`, solo conteos); **Ver todas** abre la
   lista completa (y permite regresar una marcada por error); al terminar, "Sin casetas pendientes". Lo demás del tramo
   (cliente, producto, toneladas, referencia, motivo del vacío, notas) va plegado en "Más datos del tramo".
-  **Abrir en mapa** por tramo con `ligaMapa` (solo ligas https). Al final, datos de la salida y de la unidad.
+  **Abrir en mapa** por tramo con `ligaMapa` (solo ligas https). Al final, **Datos de la salida plegados**: a la vista
+  solo las notas de la salida (si hay) como aviso y **Ver datos de la salida**, que despliega empresa, salida, fechas,
+  kilómetros, operador, unidad, remolques y cuándo se generó; al volver a entrar, otra vez plegados. **Actualizar** al
+  final.
 - Se guarda en el teléfono (localStorage, por operador) para verla sin señal y se vuelve a pedir al recuperar la señal.
   El encabezado dice "al día …" y, si se ve la copia guardada, avisa que puede no estar al día. Sin salida activa lo dice.
 - Nunca lleva importes: la traducción de la API arma cada campo por lista blanca y una prueba de guarda lo revisa.
@@ -169,6 +173,9 @@ service worker, la ubicación y `crypto.randomUUID` no funcionan en `http://` sa
 - Horas en 12 horas ("1:26 p. m.") en la zona del negocio; fechas cortas ("29 nov"). Al entrar, una vez por sesión:
   "Por su seguridad, use la app con la unidad detenida." (no bloquea). Sin señal no es error: "Quedó guardado y se
   enviará solo cuando haya señal."
+- Ninguna pantalla se desplaza de lado: las palabras más largas que el ancho (direcciones, referencias o ligas sin
+  espacios que vengan de la oficina) se cortan al final del renglón (`overflow-wrap: anywhere` en `styles.scss`) y las
+  píldoras de estado pueden bajar de renglón. `scripts/revisar-desborde.mjs` lo revisa en Chrome.
 - El detalle del viaje (`/viaje/:id`) tiene lo que no cabe en Mi viaje: datos, fotos, línea de tiempo, los demás viajes
   de la salida, la unidad y "Actualizar".
 

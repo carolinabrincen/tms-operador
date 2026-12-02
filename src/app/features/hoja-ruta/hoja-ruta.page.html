@@ -235,81 +235,93 @@
       />
     }
 
+    <!-- Plegado por omisión: a la vista solo las notas de la salida y el botón para ver lo demás. -->
     <h2 class="titulo-seccion">Datos de la salida</h2>
-    <section class="tarjeta" aria-label="Datos de la salida">
-      <dl class="datos">
-        <div>
-          <dt>Empresa</dt>
-          <dd id="titulo-empresa">{{ h.empresa || 'Sin dato' }}</dd>
-        </div>
-        <div>
-          <dt>Salida</dt>
-          <dd>{{ h.folio }}</dd>
-        </div>
-        @if (h.salidaProgramada) {
+    @if (h.notas) {
+      <p class="alerta alerta-info notas-salida">
+        <strong>Notas de la salida:</strong> {{ h.notas }}
+      </p>
+    }
+    <button
+      type="button"
+      class="btn btn-secundario btn-bloque ver-datos-salida"
+      [attr.aria-expanded]="datosAbiertos()"
+      aria-controls="datos-salida"
+      (click)="datosAbiertos.set(!datosAbiertos())"
+    >
+      {{ datosAbiertos() ? 'Ocultar datos de la salida' : 'Ver datos de la salida' }}
+    </button>
+    @if (datosAbiertos()) {
+      <section class="tarjeta datos-salida" id="datos-salida" aria-label="Datos de la salida">
+        <dl class="datos">
           <div>
-            <dt>Salida programada</dt>
-            <dd>{{ fechaHora(h.salidaProgramada) }}</dd>
+            <dt>Empresa</dt>
+            <dd id="titulo-empresa">{{ h.empresa || 'Sin dato' }}</dd>
           </div>
-        }
-        @if (h.finEstimado) {
           <div>
-            <dt>Fin estimado</dt>
-            <dd>{{ fecha(h.finEstimado) }}</dd>
+            <dt>Salida</dt>
+            <dd>{{ h.folio }}</dd>
           </div>
-        }
-        @if (h.kmPlaneados != null) {
+          @if (h.salidaProgramada) {
+            <div>
+              <dt>Salida programada</dt>
+              <dd>{{ fechaHora(h.salidaProgramada) }}</dd>
+            </div>
+          }
+          @if (h.finEstimado) {
+            <div>
+              <dt>Fin estimado</dt>
+              <dd>{{ fecha(h.finEstimado) }}</dd>
+            </div>
+          }
+          @if (h.kmPlaneados != null) {
+            <div>
+              <dt>Kilómetros planeados</dt>
+              <dd>
+                {{ km(h.kmPlaneados)
+                }}{{ h.tiempoEstimado ? ' · ' + tiempo(h.tiempoEstimado) : '' }}
+              </dd>
+            </div>
+          }
+          @if (h.operador.nombre) {
+            <div>
+              <dt>Operador</dt>
+              <dd>
+                {{ h.operador.nombre }}
+                @if (h.operador.licenciaNumero) {
+                  · Licencia
+                  {{ h.operador.licenciaTipo ? 'tipo ' + h.operador.licenciaTipo + ' ' : ''
+                  }}{{ h.operador.licenciaNumero }}
+                }
+              </dd>
+            </div>
+          }
           <div>
-            <dt>Kilómetros planeados</dt>
+            <dt>Unidad</dt>
             <dd>
-              {{ km(h.kmPlaneados) }}{{ h.tiempoEstimado ? ' · ' + tiempo(h.tiempoEstimado) : '' }}
+              {{ h.unidad.numeroEconomico }} ·
+              {{ h.unidad.placas ? 'Placas ' + h.unidad.placas : 'Sin placas' }}
             </dd>
           </div>
-        }
-        @if (h.operador.nombre) {
+          @if (h.unidad.configuracion) {
+            <div>
+              <dt>Configuración</dt>
+              <dd>{{ h.unidad.configuracion }}</dd>
+            </div>
+          }
+          @for (r of h.unidad.remolques; track $index) {
+            <div class="remolque">
+              <dt>Remolque {{ h.unidad.remolques.length > 1 ? $index + 1 : '' }}</dt>
+              <dd>{{ r.numeroEconomico }}{{ r.placas ? ' · Placas ' + r.placas : '' }}</dd>
+            </div>
+          }
           <div>
-            <dt>Operador</dt>
-            <dd>
-              {{ h.operador.nombre }}
-              @if (h.operador.licenciaNumero) {
-                · Licencia
-                {{ h.operador.licenciaTipo ? 'tipo ' + h.operador.licenciaTipo + ' ' : ''
-                }}{{ h.operador.licenciaNumero }}
-              }
-            </dd>
+            <dt>Generada</dt>
+            <dd class="generada">{{ fechaHora(h.generadaEn) }} ({{ TEXTO_ZONA }})</dd>
           </div>
-        }
-        <div>
-          <dt>Unidad</dt>
-          <dd>
-            {{ h.unidad.numeroEconomico }} ·
-            {{ h.unidad.placas ? 'Placas ' + h.unidad.placas : 'Sin placas' }}
-          </dd>
-        </div>
-        @if (h.unidad.configuracion) {
-          <div>
-            <dt>Configuración</dt>
-            <dd>{{ h.unidad.configuracion }}</dd>
-          </div>
-        }
-        @for (r of h.unidad.remolques; track $index) {
-          <div class="remolque">
-            <dt>Remolque {{ h.unidad.remolques.length > 1 ? $index + 1 : '' }}</dt>
-            <dd>{{ r.numeroEconomico }}{{ r.placas ? ' · Placas ' + r.placas : '' }}</dd>
-          </div>
-        }
-        @if (h.notas) {
-          <div>
-            <dt>Notas de la salida</dt>
-            <dd>{{ h.notas }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Generada</dt>
-          <dd class="generada">{{ fechaHora(h.generadaEn) }} ({{ TEXTO_ZONA }})</dd>
-        </div>
-      </dl>
-    </section>
+        </dl>
+      </section>
+    }
   } @else if (estado() === 'listo') {
     <section class="tarjeta tarjeta-destacada sin-hoja" role="status">
       <h2>No tiene una salida activa</h2>

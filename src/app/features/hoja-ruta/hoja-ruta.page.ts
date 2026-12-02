@@ -105,6 +105,12 @@ import { ListaTramosComponent } from '../../shared/ui/lista-tramos.component';
       margin: 0 0 var(--espacio-2);
       font-weight: 700;
     }
+    .notas-salida {
+      margin: 0 0 var(--espacio-3);
+    }
+    .datos-salida {
+      margin-top: var(--espacio-3);
+    }
     .ver-otros {
       margin-bottom: var(--espacio-2);
     }
@@ -276,6 +282,8 @@ export class HojaRutaPage implements OnInit {
   /** El que el operador eligió en la lista; null = el actual. Al volver a entrar, otra vez el actual. */
   private readonly seleccion = signal<number | null>(null);
   protected readonly listaAbierta = signal(false);
+  /** "Datos de la salida": plegados por omisión; al volver a entrar, otra vez plegados. */
+  protected readonly datosAbiertos = signal(false);
   /** El que se muestra: el elegido, el actual o, si no se sabe cuál es el actual, el primero. */
   protected readonly indiceVisto = computed(() => {
     const n = this.tramos().length;

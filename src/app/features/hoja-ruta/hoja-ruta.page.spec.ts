@@ -172,11 +172,62 @@ describe('HojaRutaPage: solo el tramo actual; los demás en una lista a un toque
     expect(mapa.rel).toContain('noopener');
   });
 
-  it('datos de la salida y la unidad, al final', async () => {
-    const { el } = await montar();
+  it('"Datos de la salida" plegados: a la vista solo las notas y "Ver datos de la salida"; "Actualizar" al final', async () => {
+    const { el, limpio, tocar } = await montar();
+    expect(limpio(el.querySelector('.notas-salida'))).toBe(
+      'Notas de la salida: Revise presión de llantas antes de salir. Cualquier retraso, avise a tráfico.',
+    );
+    const ver = el.querySelector<HTMLButtonElement>('.ver-datos-salida')!;
+    expect(limpio(ver)).toBe('Ver datos de la salida');
+    expect(ver.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('#datos-salida')).toBeNull();
+    expect(el.querySelector('#titulo-empresa')).toBeNull();
+    expect(el.textContent).not.toContain('Placas 41-AK-7R');
+    // "Actualizar" es lo último de la pantalla.
+    const botones = [...el.querySelectorAll('main button')];
+    expect(limpio(botones.at(-1)!)).toBe('Actualizar');
+
+    await tocar('.ver-datos-salida');
+    expect(ver.getAttribute('aria-expanded')).toBe('true');
+    expect(limpio(ver)).toBe('Ocultar datos de la salida');
+    const datos = el.querySelector('#datos-salida')!;
+    expect([...datos.querySelectorAll('dt')].map(limpio)).toEqual([
+      'Empresa',
+      'Salida',
+      'Salida programada',
+      'Fin estimado',
+      'Kilómetros planeados',
+      'Operador',
+      'Unidad',
+      'Configuración',
+      'Remolque',
+      'Generada',
+    ]);
     expect(el.querySelector('#titulo-empresa')!.textContent).toBe('Transportes de Ejemplo del Norte');
-    expect(el.textContent).toContain('T-104 · Placas 41-AK-7R');
+    expect(datos.textContent).toContain('T-104 · Placas 41-AK-7R');
     expect(el.querySelector('.remolque dd')!.textContent).toBe('R-221 · Placas 12-UP-3X');
+    // Las notas no se repiten dentro.
+    expect(datos.textContent).not.toContain('Revise presión de llantas');
+  });
+
+  it('al volver a entrar a la hoja, "Datos de la salida" vuelve a estar plegado', async () => {
+    const { tocar } = await montar();
+    await tocar('.ver-datos-salida');
+    const otra = TestBed.createComponent(HojaRutaPage);
+    await otra.whenStable();
+    const el = otra.nativeElement as HTMLElement;
+    expect(el.querySelector('.ver-datos-salida')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('#datos-salida')).toBeNull();
+  });
+
+  it('sin notas de la salida no hay aviso; el botón sigue', async () => {
+    const { el } = await montar(crearEntorno(), async () => {
+      const api = TestBed.inject(OPERADOR_API) as OperadorApiEjemplo;
+      const hoja = await api.obtenerHojaRuta();
+      vi.spyOn(api, 'obtenerHojaRuta').mockResolvedValue({ ...hoja!, notas: null });
+    });
+    expect(el.querySelector('.notas-salida')).toBeNull();
+    expect(el.querySelector('.ver-datos-salida')).not.toBeNull();
   });
 
   it('nunca muestra dinero (en ningún tramo, con la lista y las casetas abiertas)', async () => {
@@ -188,6 +239,9 @@ describe('HojaRutaPage: solo el tramo actual; los demás en una lista a un toque
       await f.whenStable();
       expect(el.textContent).not.toMatch(/\$|pesos|tarifa|importe|flete|costo|pago|monto/i);
     }
+    await tocar('.ver-datos-salida');
+    expect(el.querySelector('#datos-salida')).not.toBeNull();
+    expect(el.textContent).not.toMatch(/\$|pesos|tarifa|importe|flete|costo|pago|monto/i);
     await tocar('.ver-otros');
     expect(el.textContent).not.toMatch(/\$|pesos|tarifa|importe|flete|costo|pago|monto/i);
   });

@@ -38,6 +38,12 @@ body {
   font-size: var(--texto-normal);
   font-weight: 400;
   line-height: 1.45;
+  /*
+   * Ninguna pantalla se desplaza de lado: una palabra más larga que el ancho (una dirección, referencia o liga sin
+   * espacios que venga de la oficina) se corta al final del renglón en vez de empujar la página. `anywhere` también
+   * deja encoger los elementos flexibles que la contienen. Revisión: npm run revisar:desborde.
+   */
+  overflow-wrap: anywhere;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -342,7 +348,8 @@ button {
   font-size: var(--texto-chico);
   font-weight: 700;
   line-height: 1.4;
-  white-space: nowrap;
+  /* Corta solo si no cabe (p. ej. "Pendiente de confirmar por oficina" con letra grande en 360 px). */
+  max-width: 100%;
 }
 .chip-pendiente {
   background: var(--c-aviso-fondo);
