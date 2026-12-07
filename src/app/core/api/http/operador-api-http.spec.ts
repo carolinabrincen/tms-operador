@@ -568,4 +568,69 @@ describe('OperadorApiHttp: la API real según el contrato M1', () => {
       expect(await errorDe(p)).toMatchObject({ tipo, codigo: codigo ?? null, status });
     });
   }
+
+  // ------------------------------------------------------------------ 13f: Carta Porte sin importes
+
+  const PDF = () => new Blob([new TextEncoder().encode('%PDF-1.4\n%muestra\n%%EOF\n')], { type: 'application/pdf' });
+
+  it('estado: GET viajes/{id}/carta-porte con el token; LISTA BLANCA (lo que sobra, también dinero, se descarta)', async () => {
+    await almacen.guardar(CRED_1);
+    const p = api.estadoCartaPorte('via 1');
+    const req = await pedido('GET', 'viajes/via%201/carta-porte');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer token-1');
+    req.flush({
+      viajeId: 'via 1',
+      viajeFolio: 'VJE-000045',
+      timbrada: true,
+      esDePruebas: true,
+      fechaTimbrado: '2026-12-07T17:46:07Z',
+      uuid: 'AAAA-BBBB',
+      rfcEmisor: 'XAXX010101000',
+      total: 12500.5,
+      importe: 9000,
+      tarifa: 'Tarifa A',
+      formaPago: '99',
+    });
+    expect(await p).toEqual({ viajeId: 'via 1', viajeFolio: 'VJE-000045', timbrada: true, esDePruebas: true, fechaTimbrado: '2026-12-07T17:46:07Z' });
+  });
+
+  it('PDF: GET viajes/{id}/carta-porte/pdf con el token, como blob; nunca el XML ni las rutas de oficina', async () => {
+    await almacen.guardar(CRED_1);
+    const p = api.pdfCartaPorte('via-1');
+    const req = await pedido('GET', 'viajes/via-1/carta-porte/pdf');
+    expect(req.request.responseType).toBe('blob');
+    expect(req.request.headers.get('Authorization')).toBe('Bearer token-1');
+    req.flush(PDF());
+    const pdf = await p;
+    expect(pdf.type).toBe('application/pdf');
+    expect(await pdf.text()).toContain('%PDF-');
+    http.expectNone((r) => /xml|sin-importes/i.test(r.url) || !r.url.startsWith(BASE));
+  });
+
+  it('PDF: lo que no es un PDF no se acepta', async () => {
+    await almacen.guardar(CRED_1);
+    const p = api.pdfCartaPorte('via-1');
+    (await pedido('GET', 'viajes/via-1/carta-porte/pdf')).flush(new Blob(['<html>error</html>'], { type: 'text/html' }));
+    expect((await errorDe(p)).tipo).toBe('servidor');
+  });
+
+  it('PDF sin timbrar: el 409 llega como Blob y se lee su código (CARTA_PORTE_NO_TIMBRADA)', async () => {
+    await almacen.guardar(CRED_1);
+    const p = api.pdfCartaPorte('via-1');
+    const cuerpo = JSON.stringify({ title: 't', status: 409, detail: 'Pídala a la oficina.', codigo: 'CARTA_PORTE_NO_TIMBRADA' });
+    (await pedido('GET', 'viajes/via-1/carta-porte/pdf')).flush(new Blob([cuerpo], { type: 'application/problem+json' }), { status: 409, statusText: 'Conflict' });
+    expect(await errorDe(p)).toMatchObject({ tipo: 'rechazado', codigo: 'CARTA_PORTE_NO_TIMBRADA', status: 409 });
+  });
+
+  for (const [status, codigo, tipo] of [
+    [409, 'OPERADOR_SALIDA_CERRADA', 'rechazado'],
+    [404, 'OPERADOR_VIAJE_NO_ENCONTRADO', 'rechazado'],
+  ] as const) {
+    it(`Carta Porte: ${status} ${codigo} → ${tipo} con su código`, async () => {
+      await almacen.guardar(CRED_1);
+      const p = api.estadoCartaPorte('via-1');
+      falla(await pedido('GET', 'viajes/via-1/carta-porte'), status, codigo);
+      expect(await errorDe(p)).toMatchObject({ tipo, codigo, status });
+    });
+  }
 });

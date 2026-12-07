@@ -106,6 +106,25 @@ service worker, la ubicación y `crypto.randomUUID` no funcionan en `http://` sa
 - Menú **Fotos** (`/evidencias`): todas las fotos del teléfono con su estado. En Mi viaje, el botón **Foto** abre la
   hoja para tomarla (solo viajes cargados).
 
+## Carta Porte sin importes (contrato 13f)
+
+- En Mi viaje (y en el detalle), si el viaje es **cargado**, se consulta `GET api/operador/viajes/{viajeId}/carta-porte`.
+  Solo 5 campos (`viajeId`, `viajeFolio`, `timbrada`, `esDePruebas`, `fechaTimbrado`): la traducción es una **lista
+  blanca** (`core/api/http/mapeo-carta-porte.util.ts`) y una prueba de guarda falla si aparece otro campo o uno de
+  dinero. Nunca se piden el XML ni el PDF del proveedor.
+- Timbrada: renglón **Carta Porte** en la tarjeta del viaje (como el de la hoja de ruta), con "PRUEBAS, sin validez
+  fiscal" si es de pruebas. Abre el PDF sin importes (`.../carta-porte/pdf`), pedido con el token y mostrado como
+  blob (nunca una liga pública).
+- **Sin señal**: al consultarla, el PDF se guarda en el teléfono (IndexedDB versión 5, almacén `cartas-porte`, por
+  operador y viaje, con la salida a la que pertenece). Se abre de ahí aunque no haya señal; solo se vuelve a descargar
+  si cambió la fecha de timbrado. Al recuperar la señal se vuelve a consultar (la oficina pudo timbrar después).
+- Sin timbrar (o 409 `CARTA_PORTE_NO_TIMBRADA`): "La Carta Porte todavía no está timbrada. Pídala a la oficina."
+  409 `OPERADOR_SALIDA_CERRADA`: no se muestra y el PDF guardado se conserva. Sin señal y sin copia: "se descargará
+  sola cuando haya señal".
+- Se borran del teléfono los PDF de salidas anteriores cuando el servidor dice que la salida terminó o cambió (una copia
+  vieja de la asignación sin señal no borra nada), y todos los del operador al salir de la sesión.
+- Ejemplo: el viaje 2 tiene su Carta Porte timbrada de pruebas con un PDF de muestra; el viaje 3, todavía no.
+
 ## Estatus del viaje
 
 | Viaje | Estatus, en orden (los mismos nombres que oficina) |

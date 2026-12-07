@@ -6,6 +6,7 @@ import { HojaRutaService } from '../hoja-ruta/hoja-ruta.service';
 import { AsignacionService } from '../viaje/asignacion.service';
 import { ColaEvidenciasService } from '../evidencias/cola-evidencias.service';
 import { ColaReportesService } from '../reportes/cola-reportes.service';
+import { CartaPorteService } from '../carta-porte/carta-porte.service';
 import { AlmacenSesion } from './almacen-sesion';
 
 /** Entrar y salir. El PIN solo pasa a la API; no se guarda en ningún lado. */
@@ -17,6 +18,7 @@ export class SesionService {
   private readonly fotos = inject(ColaEvidenciasService);
   private readonly asignacion = inject(AsignacionService);
   private readonly hojaRuta = inject(HojaRutaService);
+  private readonly cartaPorte = inject(CartaPorteService);
   private readonly router = inject(Router);
 
   readonly sesion = this.almacen.sesion;
@@ -32,7 +34,7 @@ export class SesionService {
 
   /**
    * Cierra la sesión: avisa al servidor (solo esta sesión) y borra token y refresh, las copias del viaje y de la hoja de
-   * ruta, y el perfil.
+   * ruta, los PDF de la Carta Porte y el perfil.
    * La API limita la espera al servidor; sin señal se sale igual. Los reportes y las fotos se quedan en el teléfono y
    * los pendientes se envían cuando ese operador vuelva a entrar.
    */
@@ -44,6 +46,8 @@ export class SesionService {
     }
     this.asignacion.olvidar(this.almacen.operadorId());
     this.hojaRuta.olvidar(this.almacen.operadorId());
+    // La Carta Porte guardada (datos fiscales del viaje) no se queda en el teléfono al salir.
+    await this.cartaPorte.olvidar(this.almacen.operadorId()).catch(() => undefined);
     this.almacen.limpiar();
     await this.router.navigateByUrl('/acceso');
   }

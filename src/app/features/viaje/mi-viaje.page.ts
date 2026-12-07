@@ -11,6 +11,7 @@ import { EncabezadoComponent } from '../../shared/ui/encabezado.component';
 import { IncidenciasAbiertasComponent } from '../../shared/ui/incidencias-abiertas.component';
 import { PanelAvanceComponent } from '../../shared/ui/panel-avance.component';
 import { PasoActualComponent } from '../../shared/ui/paso-actual.component';
+import { RenglonCartaPorteComponent } from '../../shared/ui/renglon-carta-porte.component';
 import { SugerenciaAcuseComponent } from '../../shared/ui/sugerencia-acuse.component';
 import { TrayectoComponent } from '../../shared/ui/trayecto.component';
 import { estadoCasetas, textoRenglonHoja, tramoDeViaje } from '../../shared/utils/casetas.util';
@@ -31,6 +32,7 @@ import { viajeActivo, viajesEnOrden } from '../../shared/utils/estatus-viaje.uti
     IncidenciasAbiertasComponent,
     SugerenciaAcuseComponent,
     PanelAvanceComponent,
+    RenglonCartaPorteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './mi-viaje.page.html',

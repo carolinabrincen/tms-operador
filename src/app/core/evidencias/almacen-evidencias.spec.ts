@@ -27,7 +27,7 @@ describe('AlmacenEvidencias: la cola de fotos en IndexedDB', () => {
   });
 
   it('pasar de la base del paso 3 (versión 3) a la 4 conserva la cola de reportes y las credenciales', async () => {
-    expect(VERSION_BD).toBe(4);
+    expect(VERSION_BD).toBe(5);
     const idb = new IDBFactory();
     await new Promise<void>((listo) => {
       const req = idb.open(NOMBRE_BD, 3);

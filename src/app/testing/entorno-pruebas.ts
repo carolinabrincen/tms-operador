@@ -6,6 +6,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { OperadorApiEjemplo } from '../core/api/ejemplo/operador-api-ejemplo';
 import { OPERADOR_API } from '../core/api/operador-api';
 import { ALMACEN_EVIDENCIAS, AlmacenEvidenciasIndexedDb } from '../core/evidencias/almacen-evidencias';
+import { ALMACEN_CARTAS_PORTE, AlmacenCartasPorteIndexedDb } from '../core/carta-porte/almacen-cartas-porte';
 import { HERRAMIENTAS_FOTO, HerramientasFoto } from '../shared/utils/foto.util';
 import { ALMACEN_LOCAL, AlmacenMemoria, NAVEGADOR, NavegadorMinimo, RELOJ } from '../core/plataforma';
 import { ALMACEN_REPORTES, AlmacenReportesIndexedDb } from '../core/reportes/almacen-reportes';
@@ -36,6 +37,7 @@ export function configurar(e: EntornoPruebas, extra: (Provider | EnvironmentProv
       { provide: RELOJ, useValue: () => e.reloj.ahora },
       { provide: ALMACEN_REPORTES, useFactory: () => new AlmacenReportesIndexedDb(e.idb) },
       { provide: ALMACEN_EVIDENCIAS, useFactory: () => new AlmacenEvidenciasIndexedDb(e.idb) },
+      { provide: ALMACEN_CARTAS_PORTE, useFactory: () => new AlmacenCartasPorteIndexedDb(e.idb) },
       { provide: HERRAMIENTAS_FOTO, useValue: HERRAMIENTAS_FOTO_PRUEBA },
       {
         provide: OPERADOR_API,

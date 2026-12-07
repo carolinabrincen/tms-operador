@@ -35,6 +35,8 @@ import {
   hojaRutaDesdeApi,
   nombreArchivoEvidencia,
 } from './mapeo-m2-api.util';
+import { esPdf, estadoCartaPorteDesdeApi } from './mapeo-carta-porte.util';
+import { EstadoCartaPorte } from '../carta-porte.modelos';
 
 /** Base de la API (la misma de la oficina, con /api). Las rutas del operador cuelgan de `${base}/operador`. */
 export const API_URL = new InjectionToken<string>('API_URL', { providedIn: 'root', factory: () => environment.apiUrl });
@@ -170,6 +172,25 @@ export class OperadorApiHttp implements OperadorApi {
     }
   }
 
+  // ------------------------------------------------------------------ 13f (Carta Porte sin importes)
+
+  /** Solo los 5 campos del contrato (lista blanca en mapeo-carta-porte.util.ts). */
+  async estadoCartaPorte(viajeId: string): Promise<EstadoCartaPorte> {
+    return estadoCartaPorteDesdeApi(await this.autorizada('GET', `viajes/${encodeURIComponent(viajeId)}/carta-porte`));
+  }
+
+  /**
+   * El PDF SIN IMPORTES, con el token (nunca una liga pública). Nunca se piden las rutas de oficina (XML ni PDF del
+   * proveedor). Si lo que llega no es un PDF, no se acepta.
+   */
+  async pdfCartaPorte(viajeId: string): Promise<Blob> {
+    const archivo = await this.autorizada('GET', `viajes/${encodeURIComponent(viajeId)}/carta-porte/pdf`, undefined, { archivo: true });
+    if (!(archivo instanceof Blob) || !(await esPdf(archivo))) {
+      throw new ErrorApiOperador('servidor', 'La Carta Porte no llegó completa. Se intentará de nuevo.');
+    }
+    return archivo.type === 'application/pdf' ? archivo : new Blob([archivo], { type: 'application/pdf' });
+  }
+
   // ------------------------------------------------------------------ internos
 
   /** POST sesion/cerrar con el refresh guardado. Si hay una renovación en curso, se espera (el refresh cambia). */
@@ -245,8 +266,21 @@ export class OperadorApiHttp implements OperadorApi {
       // Cancelada antes de responder = sin conexión.
       return await firstValueFrom(cancelar ? solicitud.pipe(takeUntil(cancelar)) : solicitud);
     } catch (e) {
-      if (e instanceof HttpErrorResponse) throw clasificarError(e.status, e.error, contexto);
+      if (e instanceof HttpErrorResponse) throw clasificarError(e.status, await cuerpoDeError(e.error), contexto);
       throw new ErrorApiOperador('sin-conexion', MENSAJES.sinConexion);
     }
+  }
+}
+
+/**
+ * Cuerpo de un error. Si se pidió un archivo, el ProblemDetails llega como Blob: se lee como JSON para no perder su
+ * `codigo` (p. ej. 409 CARTA_PORTE_NO_TIMBRADA). Si no se puede leer, sin cuerpo.
+ */
+async function cuerpoDeError(cuerpo: unknown): Promise<unknown> {
+  if (!(cuerpo instanceof Blob)) return cuerpo;
+  try {
+    return JSON.parse(await cuerpo.text());
+  } catch {
+    return null;
   }
 }

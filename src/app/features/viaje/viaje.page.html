@@ -6,6 +6,9 @@
 
     <section class="tarjeta tarjeta-ruta" aria-label="Origen y destino">
       <app-trayecto [viaje]="v" />
+      @if (v.tipo === 'cargado' && salida(); as s) {
+        <app-renglon-carta-porte [viaje]="v" [salidaId]="s.id" />
+      }
     </section>
 
     @if (v.estatus !== 'Cerrado' && toca() && toca() !== v) {

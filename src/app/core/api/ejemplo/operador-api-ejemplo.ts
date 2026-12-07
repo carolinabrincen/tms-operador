@@ -21,13 +21,18 @@
  *  - M2: hoja de ruta de la salida (null sin salida) y evidencias en memoria con las reglas del contrato (solo viajes
  *    cargados, viaje cancelado, tipo y descripción, 5 MB, 30 por viaje, id idempotente con la misma foto y 409 con
  *    otra). Hay una evidencia de la oficina (PDF) en el viaje 2 que no se descarga. `anularEvidencia` (para pruebas).
+ *  - 13f: Carta Porte sin importes. El viaje 2 (cargado) ya está timbrado DE PRUEBAS y da un PDF de muestra; el viaje 3
+ *    todavía no (409 CARTA_PORTE_NO_TIMBRADA). Mismas reglas de acceso que las evidencias (vacío o ajeno: 404; salida
+ *    cerrada hace más de 72 h: 409). Para pruebas: `timbrarCartaPorte` y `vencerSalidaCerrada`. Nunca importes.
  */
 import { mensajeCelular, mensajePin, normalizarCelular, terminacionCelular } from '../../../shared/utils/acceso.util';
 import { esHito, esPasoDelOperador, rango, textoEstatus, viajeTerminado } from '../../../shared/utils/estatus-viaje.util';
 import { esTipoIncidencia, textoIncidencia } from '../../../shared/utils/incidencias.util';
 import { ahoraIsoUtc, msDeIso } from '../../../shared/utils/zona-negocio.util';
 import { textoEvidencia } from '../../../shared/utils/evidencias.util';
-import { CODIGOS_EVIDENCIA, CODIGOS_TERMINO, ErrorApiOperador, OperadorApi } from '../operador-api';
+import { CODIGOS_CARTA_PORTE, CODIGOS_EVIDENCIA, CODIGOS_TERMINO, ErrorApiOperador, OperadorApi } from '../operador-api';
+import { EstadoCartaPorte, TEXTO_PRUEBAS_CARTA_PORTE } from '../carta-porte.modelos';
+import { pdfDeMuestra } from './pdf-muestra';
 import { AcuseEvidencia, DatosEvidencia, EstadoRemotoEvidencia, EvidenciaViaje, HojaRuta, TIPOS_EVIDENCIA } from '../operador-api-m2.modelos';
 import {
   AcuseReporte,
@@ -47,7 +52,14 @@ import {
   TerminoIncidencia,
   Viaje,
 } from '../operador-api.modelos';
-import { CELULAR_EJEMPLO_SIN_VIAJE, evidenciasOficinaEjemplo, hojaRutaEjemplo, incidenciaOficinaEjemplo, salidaEjemplo } from './datos-ejemplo';
+import {
+  CELULAR_EJEMPLO_SIN_VIAJE,
+  VIAJE_CON_CARTA_PORTE_EJEMPLO,
+  evidenciasOficinaEjemplo,
+  hojaRutaEjemplo,
+  incidenciaOficinaEjemplo,
+  salidaEjemplo,
+} from './datos-ejemplo';
 
 export interface OpcionesEjemplo {
   /** Operador con sesión en el teléfono (hace las veces del token). */
@@ -114,6 +126,10 @@ export class OperadorApiEjemplo implements OperadorApi {
   private readonly operadores = new Map<string, EstadoOperador>();
   private readonly evidencias = new Map<string, EvidenciaEjemplo>();
   private readonly terminos = new Map<string, { operadorId: string; acuse: AcuseTerminoIncidencia }>();
+  /** Carta Porte por viaje (13f): solo lo que dice el contrato. */
+  private readonly cartasPorte = new Map<string, Omit<EstadoCartaPorte, 'viajeId' | 'viajeFolio'>>();
+  /** Operadores cuya salida cerrada ya pasó de 72 h (para pruebas del 409). */
+  private readonly cerradasVencidas = new Set<string>();
   private secuencia = 0;
 
   constructor(opciones: Partial<OpcionesEjemplo> = {}) {
@@ -343,6 +359,44 @@ export class OperadorApiEjemplo implements OperadorApi {
     return new Blob([e.bytes.slice()], { type: e.info.contentType ?? 'image/jpeg' });
   }
 
+  // ------------------------------------------------------------------ 13f (Carta Porte sin importes)
+
+  async estadoCartaPorte(viajeId: string): Promise<EstadoCartaPorte> {
+    await this.red();
+    const viaje = this.viajeConCartaPorte(viajeId);
+    return { viajeId: viaje.id, viajeFolio: viaje.folio, ...this.cartaPorte(viaje) };
+  }
+
+  async pdfCartaPorte(viajeId: string): Promise<Blob> {
+    await this.red();
+    const viaje = this.viajeConCartaPorte(viajeId);
+    const cp = this.cartaPorte(viaje);
+    if (!cp.timbrada) {
+      throw new ErrorApiOperador('rechazado', 'La Carta Porte todavía no está timbrada. Pídala a la oficina.', CODIGOS_CARTA_PORTE.noTimbrada, 409);
+    }
+    const renglones = [
+      'DOCUMENTO DE MUESTRA del modo de ejemplo: no es un comprobante real.',
+      `Viaje: ${viaje.folio}`,
+      ...(viaje.tipo === 'cargado'
+        ? [`Origen: ${viaje.origen}`, `Destino: ${viaje.destino}`, `Mercancia: ${viaje.producto}`, `Peso programado: ${viaje.toneladasProgramadas ?? '-'} t`]
+        : []),
+      `Fecha de timbrado: ${cp.fechaTimbrado ?? '-'}`,
+      'Version sin importes: no lleva tarifas, importes ni forma de pago.',
+    ];
+    const bytes = pdfDeMuestra('Carta Porte sin importes', renglones, cp.esDePruebas ? TEXTO_PRUEBAS_CARTA_PORTE : null);
+    return new Blob([bytes.slice()], { type: 'application/pdf' });
+  }
+
+  /** La oficina timbra (o vuelve a timbrar) la Carta Porte de un viaje. */
+  timbrarCartaPorte(viajeId: string, esDePruebas = true): void {
+    this.cartasPorte.set(viajeId, { timbrada: true, esDePruebas, fechaTimbrado: this.iso() });
+  }
+
+  /** La salida cerrada del operador ya pasó de 72 h: la Carta Porte responde 409 OPERADOR_SALIDA_CERRADA. */
+  vencerSalidaCerrada(operadorId: string): void {
+    this.cerradasVencidas.add(operadorId);
+  }
+
   // ------------------------------------------------------------------ acciones de la "oficina" (para pruebas)
 
   /** La oficina anula una evidencia: deja de estar vigente y su estado dice el motivo. */
@@ -501,6 +555,35 @@ export class OperadorApiEjemplo implements OperadorApi {
 
   private acuseEvidencia(e: EvidenciaEjemplo): AcuseEvidencia {
     return { id: e.info.id, recibidaEn: e.recibidaEn, mensaje: `Recibida: ${textoEvidencia(e.info.tipo)}.` };
+  }
+
+  /** Como las evidencias: un viaje CARGADO de su salida activa, o de la cerrada (si no pasó de 72 h). */
+  private viajeConCartaPorte(viajeId: string): Viaje {
+    const sesion = this.sesion();
+    const estado = this.estadoDe(sesion);
+    const enActiva = estado.salida?.viajes.find((v) => v.id === viajeId);
+    const viaje = enActiva ?? estado.cerrada?.viajes.find((v) => v.id === viajeId);
+    if (!viaje || viaje.tipo !== 'cargado') {
+      throw new ErrorApiOperador('rechazado', 'El viaje no es de sus salidas o es un movimiento en vacío.', CODIGOS_CARTA_PORTE.viajeNoEncontrado, 404);
+    }
+    if (!enActiva && this.cerradasVencidas.has(sesion.operadorId)) {
+      throw new ErrorApiOperador('rechazado', 'La salida ya se cerró.', CODIGOS_CARTA_PORTE.salidaCerrada, 409);
+    }
+    return viaje;
+  }
+
+  /** El viaje 2 del ejemplo ya está timbrado de pruebas; los demás, todavía no. Cancelado: no timbrada. */
+  private cartaPorte(viaje: Viaje): Omit<EstadoCartaPorte, 'viajeId' | 'viajeFolio'> {
+    if (viaje.estatus === 'Cancelado') return { timbrada: false, esDePruebas: true, fechaTimbrado: null };
+    let cp = this.cartasPorte.get(viaje.id);
+    if (!cp) {
+      cp =
+        viaje.id === VIAJE_CON_CARTA_PORTE_EJEMPLO
+          ? { timbrada: true, esDePruebas: true, fechaTimbrado: ahoraIsoUtc(new Date(this.opciones.ahora().getTime() - 50 * 60 * 1000)) }
+          : { timbrada: false, esDePruebas: true, fechaTimbrado: null };
+      this.cartasPorte.set(viaje.id, cp);
+    }
+    return { ...cp };
   }
 
   private async red(): Promise<void> {

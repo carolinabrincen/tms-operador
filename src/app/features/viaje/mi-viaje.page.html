@@ -30,6 +30,9 @@
           {{ textoHoja() }}
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
         </a>
+        @if (v.tipo === 'cargado' && salida(); as s) {
+          <app-renglon-carta-porte [viaje]="v" [salidaId]="s.id" />
+        }
       </section>
 
       <app-incidencias-abiertas [salida]="salida()" />

@@ -129,6 +129,9 @@ export function incidenciaOficinaEjemplo(ahora: Date): { viajeId: string; info: 
  */
 export const CELULAR_EJEMPLO_SIN_VIAJE = /0000$/;
 
+/** 13f: el viaje 2 (cargado) ya tiene su Carta Porte timbrada DE PRUEBAS, con un PDF de muestra sin importes. */
+export const VIAJE_CON_CARTA_PORTE_EJEMPLO = 'ej-via-771';
+
 
 /** Liga de Google Maps de ejemplo (mismo formato que manda el servidor: origen, puntos y destino). */
 function ligaMapa(origen: string, destino: string, puntos: string[] = []): string {

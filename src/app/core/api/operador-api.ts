@@ -1,4 +1,5 @@
 import { InjectionToken } from '@angular/core';
+import { EstadoCartaPorte } from './carta-porte.modelos';
 import { AcuseEvidencia, DatosEvidencia, EstadoRemotoEvidencia, EvidenciaViaje, HojaRuta } from './operador-api-m2.modelos';
 import {
   AcuseReporte,
@@ -68,6 +69,20 @@ export interface OperadorApi {
 
   /** Archivo de una foto SUYA. null si el servidor no la da (404: de la oficina, anulada o ajena); no es un error. */
   archivoEvidencia(id: string): Promise<Blob | null>;
+
+  // ------------------------------------------------------------ 13f (Carta Porte sin importes)
+
+  /**
+   * Estado de la Carta Porte de un viaje cargado de su salida (activa, o cerrada hace menos de 72 h). Solo los campos
+   * del contrato; nunca importes. Errores: 404 OPERADOR_VIAJE_NO_ENCONTRADO, 409 OPERADOR_SALIDA_CERRADA.
+   */
+  estadoCartaPorte(viajeId: string): Promise<EstadoCartaPorte>;
+
+  /**
+   * El PDF de la Carta Porte SIN IMPORTES (application/pdf), pedido con el token. Nunca el XML ni el PDF del
+   * proveedor. Errores: los del estado y 409 CARTA_PORTE_NO_TIMBRADA.
+   */
+  pdfCartaPorte(viajeId: string): Promise<Blob>;
 }
 
 export const OPERADOR_API = new InjectionToken<OperadorApi>('OPERADOR_API');
@@ -114,6 +129,14 @@ export const CODIGOS_TERMINO = {
   noEncontrada: 'OPERADOR_INCIDENCIA_NO_ENCONTRADA',
   salidaCerrada: 'OPERADOR_SALIDA_CERRADA',
   claveDuplicada: 'DESPACHO_EVENTO_CLAVE_DUPLICADA',
+} as const;
+
+/** Códigos de error de la Carta Porte (contrato 13f). */
+export const CODIGOS_CARTA_PORTE = {
+  sinAcceso: 'OPERADOR_SIN_ACCESO',
+  viajeNoEncontrado: 'OPERADOR_VIAJE_NO_ENCONTRADO',
+  salidaCerrada: 'OPERADOR_SALIDA_CERRADA',
+  noTimbrada: 'CARTA_PORTE_NO_TIMBRADA',
 } as const;
 
 /** Códigos de error de evidencias (contrato M2, 2.1). */

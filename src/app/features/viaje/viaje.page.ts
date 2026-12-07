@@ -13,6 +13,7 @@ import { EvidenciasViajeComponent } from '../../shared/ui/evidencias-viaje.compo
 import { LineaTiempoComponent } from '../../shared/ui/linea-tiempo.component';
 import { PanelAvanceComponent } from '../../shared/ui/panel-avance.component';
 import { PasoActualComponent } from '../../shared/ui/paso-actual.component';
+import { RenglonCartaPorteComponent } from '../../shared/ui/renglon-carta-porte.component';
 import { TrayectoComponent } from '../../shared/ui/trayecto.component';
 import { Guia, guia, marcaDeGuia, origenDestino, viajeQueToca, viajesEnOrden } from '../../shared/utils/estatus-viaje.util';
 import { lineaDeTiempo } from '../../shared/utils/linea-tiempo.util';
@@ -34,6 +35,7 @@ import { cuandoNegocio } from '../../shared/utils/zona-negocio.util';
     LineaTiempoComponent,
     EtiquetaEstatusComponent,
     EvidenciasViajeComponent,
+    RenglonCartaPorteComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './viaje.page.html',
